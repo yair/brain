@@ -68,6 +68,34 @@ Your charter follows, then the task record.
 """
 
 
+def render_contract(detail):
+    """Render the task's canonical structured contract for the author
+    pack. Legacy tasks (pre structured-contract migration) fall back to
+    the plain body."""
+    if not detail.get("purpose"):
+        return detail.get("body") or "(no body)"
+    lines = ["Purpose: %s" % detail["purpose"]]
+    for label, key in (("Deliverables", "deliverables"),
+                       ("Scope", "scope_items"),
+                       ("Non-goals", "non_goals"),
+                       ("Constraints", "constraints")):
+        items = detail.get(key) or []
+        if items:
+            lines.append("%s:" % label)
+            lines += ["- %s" % it for it in items]
+    if detail.get("approval_boundaries"):
+        lines.append("Approval boundaries: %s"
+                     % detail["approval_boundaries"])
+    acceptance = detail.get("acceptance_items") or []
+    if acceptance:
+        lines.append("Acceptance:")
+        lines += ["- %s: %s" % (a["id"], a["text"]) for a in acceptance]
+    if detail.get("supplemental_notes"):
+        lines += ["", "Supplemental notes (the cluster payload):", "",
+                  detail["supplemental_notes"]]
+    return "\n".join(lines)
+
+
 def engine_json(args, timeout=120):
     res = subprocess.run([ENGINE] + args, capture_output=True, text=True,
                          timeout=timeout)
@@ -112,7 +140,7 @@ def dispatch_one(task):
                                repo=BRAIN_REPO)
             + charter
             + "\n\n---\n\n# The task record (task %s)\n\n%s\n"
-            % (tid8, detail.get("body") or "(no body)"))
+            % (tid8, render_contract(detail)))
     fd, pack_path = tempfile.mkstemp(prefix="dreamer-pack-", suffix=".md")
     with os.fdopen(fd, "w") as fh:
         fh.write(pack)

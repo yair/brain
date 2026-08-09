@@ -46,6 +46,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 import psycopg2
 import psycopg2.extras
@@ -249,18 +250,89 @@ def render_task_body(entries) -> str:
     return "\n".join(lines)
 
 
+def task_spec(entries, title) -> dict:
+    """Version-1 structured task contract (the admission contract requires
+    every field addressed for autonomous work; a legacy --body filing is
+    deterministically rejected as missing-contract). The full entry
+    payloads ride in supplemental_notes; the brain:<id> references double
+    as the queue's dedup memory."""
+    n = len(entries)
+    return {
+        "version": 1,
+        "title": title,
+        "purpose": (
+            f"Judge one cluster of {n} semantically near-duplicate "
+            "zeresh_brain entries (pgvector cosine similarity above the "
+            "discovery threshold) and either propose exactly one "
+            "consolidation change or close the task with a justified "
+            "non-change outcome, per the brain consolidation charter."),
+        "deliverables": [
+            "Exactly one of: a proposed brain-change (staging directory "
+            "with the proposal JSON and delta.md, submitted via engine "
+            "change propose), or a DONE receipt recording why no action "
+            "is right, or a NEEDS_INPUT receipt naming what a human "
+            "must decide."],
+        "scope": [
+            "Only the brain entries listed in the references "
+            "(brain:<id>) and rendered in full in the supplemental "
+            "notes",
+            "At most one consolidation action for the whole cluster"],
+        "non_goals": [
+            "No direct mutation of the brain database; proposing is the "
+            "only write path and apply waits for the human land verdict",
+            "No hard deletion; it does not exist as an action",
+            "No editorial restructuring or reclassification of content "
+            "the charter says to preserve"],
+        "constraints": [
+            "Follow the author charter at "
+            "tools/consolidation/author-charter.md in the zeresh-brain "
+            "canonical checkout; its hard rules bind this task",
+            "Cite checkable evidence for every claim and paste the raw "
+            "supporting output into delta.md; elapsed time is never "
+            "evidence",
+            "Paths passed to engine change propose must be absolute"],
+        "approval_boundaries": (
+            "Propose only. Never run brain apply-change, brain "
+            "merge-entries, or any other brain mutation; the engine "
+            "applies changes only after the human land verdict."),
+        "acceptance": [
+            "The task ends in-review with exactly one proposed "
+            "brain-change whose staging JSON follows the charter's "
+            "format, or ends via a DONE/NEEDS_INPUT receipt whose note "
+            "gives the charter-required justification",
+            "Any proposed delta.md contains the raw evidence output "
+            "(search results, log lines) that grounds it, readable by "
+            "an offline shell-less reviewer"],
+        "paths": ["tools/consolidation/author-charter.md",
+                  "tools/consolidation/review-rubric-brain.md"],
+        "references": [f"brain:{e['id']}" for e in entries],
+        "repos": ["brain"],
+        "execution_mode": "autonomous",
+        "plan_ref": "none",
+        "supplemental_notes": render_task_body(entries),
+    }
+
+
 def file_task(entries) -> str:
     first_title = entries[0]["title"][:60]
     extra = len(entries) - 1
     title = (f"{TASK_TITLE_PREFIX} {first_title}"
              + (f" (+{extra} similar)" if extra else ""))
-    args = ["task", "new", "--project", ENGINE_PROJECT,
-            "--by", FILER_IDENTITY,
-            "--title", title,
-            "--body", render_task_body(entries)]
-    for e in entries:
-        args += ["--source", f"brain:{e['id']}"]
-    out = engine_json(args)
+    fd, spec_path = tempfile.mkstemp(prefix="brain-cluster-",
+                                     suffix=".json")
+    try:
+        with os.fdopen(fd, "w") as fh:
+            json.dump(task_spec(entries, title), fh)
+        out = engine_json(["task", "new", "--spec-file", spec_path,
+                           "--project", ENGINE_PROJECT,
+                           "--by", FILER_IDENTITY])
+    finally:
+        os.unlink(spec_path)
+    admission = (out.get("admission") or {}).get("state")
+    if admission and admission != "accepted":
+        print(f"  admission {admission}: task {out['id'][:8]} is held "
+              "non-dispatchable (repair the contract, then engine task "
+              "reassess)", file=sys.stderr)
     return out["id"]
 
 
