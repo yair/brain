@@ -103,6 +103,7 @@ always pass `--json` so output is structured and parseable.
 | Stats overview | `brain --json stats` |
 | Remember | `brain --json remember --kind K --title T --body B --source claude-code [--project P] [--tags T]` |
 | Update | `brain --json update <id> [--status S] [--body B] [--title T]` |
+| Reproject | `brain --json reproject <id> [<id> ...] --project P` |
 | Supersede | `brain --json supersede <old-id> --title T --body B` |
 | Forget | `brain --json forget <id>` |
 | Boost | `brain --json boost --retrieval <rid> <positions> --source claude-code` |

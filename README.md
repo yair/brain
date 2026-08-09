@@ -146,6 +146,7 @@ brain stats
 ```bash
 brain remember --kind K --title T --body B [--source S] [--project P] [--tags T] [--entity-refs E]
 brain update <id> [--status S] [--body B] [--title T] [--confidence C]
+brain reproject <id> [<id> ...] --project P
 brain supersede <old-id> --title T --body B
 brain forget <id>              # soft-delete (sets expires_at)
 brain boost [--retrieval R] <ids-or-positions...> [--source S] [--context C]

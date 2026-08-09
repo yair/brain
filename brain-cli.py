@@ -1018,6 +1018,83 @@ def update(ctx, entry_id, status, body, confidence, title):
         click.echo(f"Updated {entry_id}")
 
 
+# ── reproject ────────────────────────────────────────────────────────
+
+
+@cli.command()
+@click.argument("entry_ids", nargs=-1, required=True)
+@click.option("--project", required=True, help="New project slug")
+@click.pass_context
+def reproject(ctx, entry_ids, project):
+    """Move one or more entries to a project, preserving their IDs."""
+    conn = get_conn(ctx.obj["db"])
+    cur = conn.cursor()
+    results = []
+
+    for requested_id in entry_ids:
+        normalized = requested_id.strip().lower()
+        error = None
+        if len(normalized) < 4 or not _UUID_PREFIX_RE.match(normalized):
+            error = (
+                f"'{requested_id}' is not a valid UUID or prefix "
+                "(need ≥4 hex characters, optional hyphens)."
+            )
+            matches = []
+        else:
+            cur.execute(
+                "SELECT id::text, project FROM entries WHERE id::text LIKE %s",
+                [normalized + "%"],
+            )
+            matches = cur.fetchall()
+            if not matches:
+                error = f"no entry matches id '{normalized}'."
+            elif len(matches) > 1:
+                error = f"ambiguous prefix '{normalized}' matches {len(matches)} entries."
+
+        if error:
+            results.append({
+                "input": requested_id,
+                "status": "error",
+                "error": error,
+            })
+            continue
+
+        entry_id, old_project = matches[0]
+        cur.execute(
+            "UPDATE entries SET project = %s WHERE id = %s",
+            [project, entry_id],
+        )
+        results.append({
+            "id": entry_id,
+            "old_project": old_project,
+            "new_project": project,
+            "status": "reprojected",
+        })
+
+    conn.commit()
+    conn.close()
+
+    if ctx.obj["json"]:
+        click.echo(json.dumps({"results": results}, indent=2))
+    else:
+        for result in results:
+            if result["status"] == "error":
+                click.echo(
+                    f"Error: {result['input']}: {result['error']}",
+                    err=True,
+                )
+            elif ctx.obj["quiet"]:
+                click.echo(result["id"])
+            else:
+                click.echo(
+                    f"Reprojected {result['id']}: "
+                    f"{result['old_project'] or '(none)'} → {result['new_project']}"
+                )
+
+    if any(result["status"] == "error" for result in results):
+        ctx.exit(1)
+
+
 # ── supersede ────────────────────────────────────────────────────────
 
 

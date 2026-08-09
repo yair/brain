@@ -67,7 +67,7 @@ brain --json get <entry-id>
 
 Fetch a single entry by UUID. Partial prefixes (≥4 hex chars) work as
 long as they're unambiguous — same convention as `git`. This applies
-across the CLI: `get`, `update`, `supersede`, `forget`, `embed`,
+across the CLI: `get`, `update`, `reproject`, `supersede`, `forget`, `embed`,
 `update-event`, `cancel-event`, and the consolidation
 `approve/deny/defer/escalate` commands all accept a prefix.
 
@@ -182,6 +182,17 @@ brain --json update <entry-id> [--status S] [--body B] [--title T] [--confidence
 ```
 
 Partial update — only specified fields change.
+
+## Reproject
+
+```bash
+brain --json reproject <entry-id> [<entry-id> ...] --project PROJECT
+```
+
+Moves each named entry to `PROJECT` in place. Entry IDs and content are
+preserved, and embeddings are not regenerated. Multiple IDs are handled in
+one invocation; the result reports the old and new project for each successful
+entry and an explicit error for each ID that could not be resolved.
 
 ## Supersede
 

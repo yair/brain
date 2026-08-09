@@ -64,6 +64,7 @@ brain remember --kind todo --title "Fix backup" --body "Add new DB" --status act
 
 brain update <id> --status done
 brain update <id> --body "Updated content"
+brain reproject <id> [<id> ...] --project myproj
 
 brain supersede <old-id> --title "New approach" --body "..."
 
