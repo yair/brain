@@ -250,7 +250,7 @@ def render_task_body(entries) -> str:
     return "\n".join(lines)
 
 
-def task_spec(entries, title) -> dict:
+def task_spec(entries, title, db) -> dict:
     """Version-1 structured task contract (the admission contract requires
     every field addressed for autonomous work; a legacy --body filing is
     deterministically rejected as missing-contract). The full entry
@@ -262,7 +262,8 @@ def task_spec(entries, title) -> dict:
         "title": title,
         "purpose": (
             f"Judge one cluster of {n} semantically near-duplicate "
-            "zeresh_brain entries (pgvector cosine similarity above the "
+            f"entries of the {db} brain database (pgvector cosine "
+            "similarity above the "
             "discovery threshold) and either propose exactly one "
             "consolidation change or close the task with a justified "
             "non-change outcome, per the brain consolidation charter."),
@@ -285,8 +286,9 @@ def task_spec(entries, title) -> dict:
             "the charter says to preserve"],
         "constraints": [
             "Follow the author charter at "
-            "tools/consolidation/author-charter.md in the zeresh-brain "
-            "canonical checkout; its hard rules bind this task",
+            "tools/consolidation/author-charter.md in the brain "
+            "repository's canonical checkout; its hard rules bind this "
+            "task",
             "Cite checkable evidence for every claim and paste the raw "
             "supporting output into delta.md; elapsed time is never "
             "evidence",
@@ -313,7 +315,7 @@ def task_spec(entries, title) -> dict:
     }
 
 
-def file_task(entries) -> str:
+def file_task(entries, db) -> str:
     first_title = entries[0]["title"][:60]
     extra = len(entries) - 1
     title = (f"{TASK_TITLE_PREFIX} {first_title}"
@@ -322,7 +324,7 @@ def file_task(entries) -> str:
                                      suffix=".json")
     try:
         with os.fdopen(fd, "w") as fh:
-            json.dump(task_spec(entries, title), fh)
+            json.dump(task_spec(entries, title, db), fh)
         out = engine_json(["task", "new", "--spec-file", spec_path,
                            "--project", ENGINE_PROJECT,
                            "--by", FILER_IDENTITY])
@@ -373,7 +375,7 @@ def main():
         filed = []
         for c in to_file[:args.max_tasks]:
             entries = fetch_entries(conn, c)
-            tid = file_task(entries)
+            tid = file_task(entries, args.db)
             filed.append({"task": tid, "entries": c})
             print(f"filed {tid[:8]}: cluster of {len(c)} "
                   f"({entries[0]['title'][:50]}...)")
