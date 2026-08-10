@@ -281,6 +281,15 @@ def reconcile(conn, clusters, all_sets, open_sets):
                                 "judge in one run"})
                 continue
             subs = refine_cluster(conn, c)
+            if len(subs) == 1 and set(subs[0]) == set(c):
+                # The beam changed nothing: one skip record, not a
+                # refinement record plus a still-oversized echo.
+                skipped.append({"cluster": c, "reason":
+                                f"still oversized ({len(c)} entries) at "
+                                f"threshold {REFINE_THRESHOLDS[-1]}: a "
+                                "dense series or hub no author could "
+                                "judge in one run"})
+                continue
             skipped.append({"cluster": c, "reason":
                             f"oversized ({len(c)} entries): refined at "
                             f"tighter thresholds into {len(subs)} "
