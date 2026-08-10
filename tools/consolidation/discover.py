@@ -66,6 +66,14 @@ TASK_TITLE_PREFIX = "Consolidate brain cluster:"
 # through.
 DEFAULT_EXCLUDE_TAGS = {"morning-briefing", "healthcheck", "daily-report"}
 
+# Clusters above this size are never filed. Union-find is transitive:
+# one borderline pair can glue a periodic series onto unrelated entries,
+# producing a hub the per-entry screens cannot classify (a real 52-entry
+# morning-briefing hub escaped them). Genuine duplicate clusters are
+# small; anything bigger is a screening/threshold problem, not a task
+# an author could judge in one run.
+MAX_CLUSTER_ENTRIES = 6
+
 # Dates in titles, for the dated-title heuristic: ISO (2026-03-20) and
 # month-name (Mar 24 / March 24, 2026) forms.
 _TITLE_DATE_RE = re.compile(
@@ -211,6 +219,12 @@ def reconcile(conn, clusters, all_sets, open_sets):
         if any(cset & s for s in open_sets):
             skipped.append({"cluster": c, "reason": "overlaps an open task"})
             continue
+        if len(c) > MAX_CLUSTER_ENTRIES:
+            skipped.append({"cluster": c, "reason":
+                            f"oversized cluster ({len(c)} entries): "
+                            "transitive hub or unscreened series; tune "
+                            "screens or threshold before asking an author"})
+            continue
         ts_reason = is_time_series(fetch_entries(conn, c))
         if ts_reason:
             skipped.append({"cluster": c, "reason": ts_reason})
@@ -285,14 +299,47 @@ def task_spec(entries, title, db) -> dict:
             "No editorial restructuring or reclassification of content "
             "the charter says to preserve"],
         "constraints": [
-            "Follow the author charter at "
-            "tools/consolidation/author-charter.md in the brain "
-            "repository's canonical checkout; its hard rules bind this "
-            "task",
-            "Cite checkable evidence for every claim and paste the raw "
-            "supporting output into delta.md; elapsed time is never "
-            "evidence",
-            "Paths passed to engine change propose must be absolute"],
+            # The decision kernel: the admission contract requires the
+            # essential action policy INLINE (references are
+            # supplements), so a blind implementer receives, not
+            # obtains, the decisions needed to act. Condensed from the
+            # author charter, which remains the full law.
+            "Closed action vocabulary, one action at most: "
+            "merge-supersede (replace the near-duplicates with one "
+            "entry losing NO information from any source — "
+            "corrections, dates, authorship, tags; originals remain, "
+            "marked superseded), update-status (one entry's status, "
+            "only with cited completion evidence such as an entry id, "
+            "commit hash, file path, or message — elapsed time is "
+            "never evidence; cite the evidence inline in the entry "
+            "body and rephrase leftover open-action language to past "
+            "tense), fix-metadata (correct project/tags/source of a "
+            "single entry whose content is fine)",
+            "Non-change outcomes: no-action when entries are "
+            "related-but-distinct, a legitimate series, or merging "
+            "would lose information — receipt DONE with reasoning, "
+            "and default to this when in doubt; flag-contradiction "
+            "when entries contradict and you cannot resolve which is "
+            "true — file an engine flag stating both claims and the "
+            "checks attempted, then receipt DONE pointing at it; "
+            "defer-to-human when something is wrong but no resolution "
+            "is confident — receipt NEEDS_INPUT with the question the "
+            "human must answer",
+            "Never hard-delete; supersession is the rollback story. "
+            "Preserve correction signal verbatim; editorial reframing "
+            "is information loss",
+            "Output format: a staging directory holding the proposal "
+            "JSON (an 'action' field plus the action's fields, per "
+            "the charter's staging format) and delta.md rendering "
+            "proposed-vs-current with the raw evidence output (search "
+            "results, log lines) pasted in; submit via engine change "
+            "propose --kind brain-change with ABSOLUTE paths; report "
+            "issue_confidence and resolution_confidence as separate "
+            "numbers",
+            "The full author charter at "
+            "tools/consolidation/author-charter.md (brain repository "
+            "canonical checkout) remains the binding law; where this "
+            "summary and the charter differ, the charter wins"],
         "approval_boundaries": (
             "Propose only. Never run brain apply-change, brain "
             "merge-entries, or any other brain mutation; the engine "
