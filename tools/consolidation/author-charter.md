@@ -138,16 +138,17 @@ PRODUCING A CHANGE (the three mutating outcomes)
 
 Create a STAGING DIRECTORY for your proposal (convention:
 `~/.local/state/brain-dreamer/changes/<task-id-prefix>/`) containing
-three files:
+two files:
 
   brain-change.json   the machine-readable proposal (format below) —
                       this is what the apply step consumes
   delta.md            the human-readable proposed-vs-current rendering
-  review-rubric-brain.md
-                      a verbatim copy of tools/consolidation/
-                      review-rubric-brain.md from the brain repo — the
-                      reviewer runs offline in this directory and reads
-                      it from here
+
+Do NOT copy the review rubric into the staging directory: the engine
+delivers tools/consolidation/review-rubric-brain.md to the offline
+reviewer automatically (the brain-change kind registers it as its
+rubric addendum). A staged copy would just be a second, driftable
+version of the same law.
 
 The directory (not the JSON file) is the change's staging path: the
 reviewer is launched inside it, and the apply handler accepts it
