@@ -10,9 +10,10 @@ pure machinery — the only model tokens spent are the author's and the
 reviewer's own runs. Adjudication stays human; apply stays with the
 engine warden.
 
-Runs as the charter of the brain-dispatch janitor (warden-gated), or by
-hand. One task per invocation by default: the warden ticks every
-15 minutes, which paces a backlog gently.
+Runs as the charter of the brain-dispatch janitor, or by hand. The
+janitor's registry gate is stamp-gated to fire at most once per night,
+and that single wake-up processes up to --max tasks (the charter passes
+5): the nightly budget, not the warden's tick rate, paces a backlog.
 
 Modes:
   --gate       exit 0 iff there is dispatchable work (cheap; two engine
