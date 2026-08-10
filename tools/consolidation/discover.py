@@ -74,6 +74,14 @@ DEFAULT_EXCLUDE_TAGS = {"morning-briefing", "healthcheck", "daily-report"}
 # an author could judge in one run.
 MAX_CLUSTER_ENTRIES = 6
 
+# An oversized cluster is first re-clustered over just its own members
+# at these tighter thresholds (in order) — a narrower beam applied only
+# where recall exploded. Genuine duplicates stay linked at high
+# similarity while the borderline pair that glued a series onto them
+# drops out; the sub-clusters then re-enter every screen. Deterministic
+# and zero-token: at most two small pgvector queries per hub.
+REFINE_THRESHOLDS = (0.95, 0.97)
+
 # Dates in titles, for the dated-title heuristic: ISO (2026-03-20) and
 # month-name (Mar 24 / March 24, 2026) forms.
 _TITLE_DATE_RE = re.compile(
@@ -207,10 +215,55 @@ def existing_brain_task_sources():
     return all_sets, open_sets
 
 
+def refine_cluster(conn, ids):
+    """Re-cluster one oversized component over its own members at each
+    REFINE_THRESHOLDS step. Returns the sub-clusters (size >= 2) from
+    the first threshold whose largest component fits the cap, else from
+    the tightest threshold tried."""
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    comps = [ids]
+    for t in REFINE_THRESHOLDS:
+        cur.execute(
+            """
+            SELECT a.id::text AS a, b.id::text AS b
+            FROM entries a, entries b
+            WHERE a.id < b.id
+              AND a.id = ANY(%s::uuid[]) AND b.id = ANY(%s::uuid[])
+              AND (a.embedding <=> b.embedding) < %s
+            """,
+            [ids, ids, 1.0 - t],
+        )
+        parent = {}
+
+        def find(x):
+            while parent.setdefault(x, x) != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for r in cur.fetchall():
+            ra, rb = find(r["a"]), find(r["b"])
+            if ra != rb:
+                parent[ra] = rb
+        groups = {}
+        for x in list(parent.keys()):
+            groups.setdefault(find(x), []).append(x)
+        comps = [sorted(g) for g in groups.values() if len(g) >= 2]
+        if all(len(g) <= MAX_CLUSTER_ENTRIES for g in comps):
+            break
+    return comps
+
+
 def reconcile(conn, clusters, all_sets, open_sets):
-    """Split clusters into (to_file, skipped) per the exclusion rules."""
+    """Split clusters into (to_file, skipped) per the exclusion rules.
+    Oversized clusters get one refinement pass (a tighter beam over
+    their own members); the sub-clusters re-enter every screen, and a
+    component still oversized at the tightest threshold is skipped —
+    the cap is the backstop, refinement is the mechanism."""
     to_file, skipped = [], []
-    for c in clusters:
+    queue = [(c, False) for c in clusters]
+    while queue:
+        c, was_refined = queue.pop(0)
         cset = frozenset(c)
         if any(cset == s for s in all_sets):
             skipped.append({"cluster": c, "reason": "already asked "
@@ -220,10 +273,19 @@ def reconcile(conn, clusters, all_sets, open_sets):
             skipped.append({"cluster": c, "reason": "overlaps an open task"})
             continue
         if len(c) > MAX_CLUSTER_ENTRIES:
+            if was_refined:
+                skipped.append({"cluster": c, "reason":
+                                f"still oversized ({len(c)} entries) at "
+                                f"threshold {REFINE_THRESHOLDS[-1]}: a "
+                                "dense series or hub no author could "
+                                "judge in one run"})
+                continue
+            subs = refine_cluster(conn, c)
             skipped.append({"cluster": c, "reason":
-                            f"oversized cluster ({len(c)} entries): "
-                            "transitive hub or unscreened series; tune "
-                            "screens or threshold before asking an author"})
+                            f"oversized ({len(c)} entries): refined at "
+                            f"tighter thresholds into {len(subs)} "
+                            "sub-cluster(s), each rescreened"})
+            queue.extend((s, True) for s in subs)
             continue
         ts_reason = is_time_series(fetch_entries(conn, c))
         if ts_reason:
@@ -339,6 +401,32 @@ def task_spec(entries, title, db) -> dict:
             "change propose --kind brain-change with ABSOLUTE paths; "
             "report issue_confidence and resolution_confidence as "
             "separate numbers",
+            "brain-change.json is one JSON object with shared fields "
+            f"action, target (exactly \"{db}\"), issue_confidence and "
+            "resolution_confidence (each 0-1), rationale (2-6 "
+            "sentences), uncertainties, and evidence (a list of "
+            "{'kind': 'tool', 'what': <command>, 'found': ...} or "
+            "{'kind': 'entry', 'id': <uuid>, 'why': ...} items). "
+            "merge-supersede adds supersede_ids (at least two) and "
+            "new_entry {kind, source, title, body, project, tags, "
+            "entity_refs, status, confidence} — copy source if the "
+            "sources agree, else a sorted comma-join; confidence is "
+            "the minimum of the source values unless corroboration "
+            "justifies more; every field set explicitly, absent "
+            "fields erase authorship. update-status adds entry_id, "
+            "new_status (done|blocked|active), and evidence_refs "
+            "('entry:<uuid>', 'git:<hash>', 'file:<path>'). "
+            "fix-metadata adds entry_id, field "
+            "(project|tags|source), and new_value",
+            "Closing procedure: for no-action, run engine task "
+            "receipt <task-id> --result DONE --note <your reasoning> "
+            "--by <your identity>; for flag-contradiction, file the "
+            "flag with engine task new --kind flag, then receipt "
+            "DONE pointing at it; for defer-to-human, receipt with "
+            "--result NEEDS_INPUT and a note giving what you know, "
+            "what you don't, and the question the human must answer. "
+            "Proposing a change needs no receipt: the propose command "
+            "moves the task to in-review itself",
             "The full author charter at "
             "tools/consolidation/author-charter.md (brain repository "
             "canonical checkout) remains the binding law; where this "
@@ -412,7 +500,8 @@ def main():
 
     summary = (f"{pair_count} similar pairs, {len(clusters)} clusters; "
                f"{len(to_file)} need filing, {len(skipped)} skipped "
-               f"(already asked, overlapping open work, or time-series).")
+               f"(already asked, overlapping open work, time-series, "
+              f"or oversized/refined).")
 
     if args.gate:
         print(summary)
