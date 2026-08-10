@@ -182,11 +182,19 @@ def dispatch_one(task):
     outcome["change"] = change_id[:8]
 
     t0 = time.time()
-    res = subprocess.run(
-        [ENGINE, "mr", "review-run", change_id, "--harness", "codex",
-         "--by", REVIEWER],
-        capture_output=True, text=True, timeout=1800)
+    attempts = 0
+    for attempts in (1, 2):
+        # A reviewer can produce a malformed result the engine's shape
+        # validation rejects (observed live); one retry absorbs that
+        # flakiness without masking a persistent failure.
+        res = subprocess.run(
+            [ENGINE, "mr", "review-run", change_id, "--harness", "codex",
+             "--by", REVIEWER],
+            capture_output=True, text=True, timeout=1800)
+        if res.returncode == 0:
+            break
     outcome["review_seconds"] = int(time.time() - t0)
+    outcome["review_attempts"] = attempts
     outcome["result"] = ("proposed-and-reviewed" if res.returncode == 0
                          else "proposed-review-failed")
     return outcome
