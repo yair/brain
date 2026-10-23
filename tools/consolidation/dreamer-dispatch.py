@@ -39,8 +39,9 @@ CHARTER = os.path.join(BRAIN_REPO, "tools/consolidation/author-charter.md")
 STAGING_ROOT = os.path.expanduser("~/.local/state/brain-dreamer/changes")
 RUN_LOG_DIR = os.path.expanduser("~/.local/state/brain-dreamer/runs")
 TITLE_MARKER = "Consolidate brain cluster:"
-AUTHOR = "brain-author:opus"
-REVIEWER = "brain-reviewer:codex"
+AUTHOR = "brain-author"
+AUTHOR_LINEAGE = "claude"  # the author runs on the claude-code harness
+REVIEWER = "brain-reviewer"
 
 PACK_HEADER = """\
 # Your run
@@ -49,6 +50,8 @@ You are the brain consolidation author, working one task of the engine
 work system. Operational facts for this run:
 
 - Your identity for every engine and brain command: `{author}`
+- Your lineage (pass as `--lineage` to `engine change propose`):
+  `{lineage}`
 - Your task id: {tid8} (already claimed for you)
 - Your staging directory (your current working directory):
   {staging}
@@ -137,8 +140,8 @@ def dispatch_one(task):
     detail = engine_json(["task", "show", tid])
     with open(CHARTER) as fh:
         charter = fh.read()
-    pack = (PACK_HEADER.format(author=AUTHOR, tid8=tid8, staging=staging,
-                               repo=BRAIN_REPO)
+    pack = (PACK_HEADER.format(author=AUTHOR, lineage=AUTHOR_LINEAGE,
+                               tid8=tid8, staging=staging, repo=BRAIN_REPO)
             + charter
             + "\n\n---\n\n# The task record (task %s)\n\n%s\n"
             % (tid8, render_contract(detail)))

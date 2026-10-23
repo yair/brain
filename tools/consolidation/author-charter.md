@@ -213,6 +213,7 @@ hypothetical; it stranded a real change.
 
   engine change propose <task-id> --kind brain-change \
       --target zeresh_brain --by <your identity> \
+      --lineage <your lineage> \
       --delta-file /absolute/path/to/staging-dir/delta.md \
       --staging /absolute/path/to/staging-dir \
       --description "$(cat /absolute/path/to/staging-dir/delta.md)"

@@ -316,6 +316,7 @@ fix-metadata flows.
   author logs: `~/.local/state/brain-dreamer/runs/`.
 - Brain entries: architecture decision `aac234dd`, runbook
   `0b4d965d`.
-- Identities: authors `brain-author:<model>`, reviewers
-  `brain-reviewer:<model>`, machinery `janitor:<name>`, maintenance
-  `brain-steward`.
+- Identities (model-free; the model and lineage belong to the run,
+  not the name): author `brain-author`, reviewer `brain-reviewer`,
+  routed git executor `brain-dev`, machinery `janitor:<name>`,
+  maintenance and interactive sessions `brain-steward`.
