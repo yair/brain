@@ -34,7 +34,9 @@ import tempfile
 import time
 
 ENGINE = os.environ.get("ENGINE_BIN", "engine")
-BRAIN_REPO = "/home/oc/projects/zeresh-brain"
+# The checkout this script runs from (it lives in tools/consolidation/).
+BRAIN_REPO = os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))
 CHARTER = os.path.join(BRAIN_REPO, "tools/consolidation/author-charter.md")
 STAGING_ROOT = os.path.expanduser("~/.local/state/brain-dreamer/changes")
 RUN_LOG_DIR = os.path.expanduser("~/.local/state/brain-dreamer/runs")

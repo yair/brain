@@ -314,7 +314,7 @@ def render_task_body(entries) -> str:
         "near-duplicates (pgvector cosine similarity above the discovery "
         "threshold). Review them and propose exactly one consolidation "
         "action following the brain consolidation charter at "
-        "tools/consolidation/author-charter.md in the zeresh-brain "
+        "tools/consolidation/author-charter.md in the brain "
         "repository (the brain genius's canonical checkout). The charter "
         "defines the available actions, the hard rules, and the staging "
         "JSON format your proposal must be written in.")

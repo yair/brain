@@ -267,8 +267,8 @@ entries from transcripts). Optional notifications.
 ### Session Collector (Pre-Dreaming Task)
 - Runs before Light phase, collects sessions from all sources
 - OC sessions: `~/.openclaw/agents/*/sessions/*.jsonl`
-- Claude Code sessions: `~/.claude/projects/*/sessions/` (bakkies)
-- Remote sessions: via SSH from zhizi and any other nodes
+- Claude Code sessions: `~/.claude/projects/*/sessions/` (the brain host)
+- Remote sessions: via SSH from any other nodes
 - Output: unified transcript staging area for Light phase ingestion
 - Must handle: dedup across sources, redaction, format normalization
 
@@ -328,8 +328,8 @@ for dreaming LLM calls — they carry too much context overhead.
 
 Sessions need to be collected from MULTIPLE sources before dreaming:
 - OC sessions: `~/.openclaw/agents/*/sessions/*.jsonl`
-- Claude Code sessions on bakkies: `~/.claude/projects/*/sessions/`
-- Claude Code sessions on zhizi: collected via SSH/rsync
+- Claude Code sessions on the brain host: `~/.claude/projects/*/sessions/`
+- Claude Code sessions on other hosts: collected via SSH/rsync
 - Other machines/users: configurable collection endpoints
 
 Session collection is a separate pre-dreaming task. Collected transcripts
@@ -383,10 +383,10 @@ also be logged.
 - OC dreaming config ref: https://docs.openclaw.ai/reference/memory-config
 - `openclaw memory rem-harness --json` — preview REM output (run locally)
 - `openclaw memory status` — shows dreaming state per agent (currently all off)
-- Brain schema: `~/projects/zeresh-brain/docker/init/002-schema.sql`
-- Brain MCP server: `~/projects/zeresh-brain/brain-mcp.py`
-- Brain CLI: `~/projects/zeresh-brain/brain-cli.py`
-- Brain spec: `~/projects/zeresh-brain/docs/SPEC.md`
+- Brain schema: `docker/init/002-schema.sql` in this repository
+- Brain MCP server: `brain-mcp.py` in this repository
+- Brain CLI: `brain-cli.py` in this repository
+- Brain spec: `docs/SPEC.md` in this repository
 - Abelard RL paper: `~/projects/abelard/docs/rl-as-software-development.md`
 - RL↔dreaming insight: brain entry f50ded17 ("The dreaming pipeline IS an RL loop")
 - OC dreaming architecture analysis: brain entry 43c2bfc1

@@ -68,9 +68,8 @@ YOKO_TOOLS = ["Bash", "Read", "Grep", "Glob"]
 # (Codex direct util doc explicitly names this consolidation use case as its
 # primary consumer. gpt-5.5 is also entitled but markedly more expensive.)
 RINGO_MODEL = "gpt-5.4"
-CODEX_API_SCRIPT = Path(
-    "/home/oc/.openclaw/workspace/jays_code/scripts/codex-direct-api.py"
-)
+# Path to the codex-direct-api.py utility, which lives outside this repo.
+CODEX_API_SCRIPT = Path(os.environ.get("BRAIN_CODEX_DIRECT_API", ""))
 
 CLAUDE_TIMEOUT_SEC = 600
 CODEX_TIMEOUT_SEC = 300
@@ -264,6 +263,9 @@ def _load_codex():
     """Lazy-load codex-direct-api.py (hyphenated filename → importlib)."""
     global _codex_module
     if _codex_module is None:
+        if not CODEX_API_SCRIPT.is_file():
+            raise RuntimeError(
+                "set BRAIN_CODEX_DIRECT_API to the codex-direct-api.py path")
         spec = importlib.util.spec_from_file_location(
             "codex_direct_api", CODEX_API_SCRIPT
         )
