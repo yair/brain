@@ -919,13 +919,24 @@ def context(ctx, project):
                 click.echo()
 
 
+def _nonblank(ctx, param, value):
+    """Refuse an empty or whitespace-only entry title or body.
+
+    A failed command substitution such as --body "$(...)" hands click an
+    empty string, which would otherwise blank the entry.
+    """
+    if value is not None and not value.strip():
+        raise click.BadParameter("must not be empty; nothing was written.")
+    return value
+
+
 # ── remember ─────────────────────────────────────────────────────────
 
 
 @cli.command()
 @click.option("--kind", required=True, help="Entry kind (decision, fact, todo, insight, observation, preference, debrief)")
-@click.option("--title", required=True, help="Short title")
-@click.option("--body", required=True, help="Full content")
+@click.option("--title", required=True, callback=_nonblank, help="Short title")
+@click.option("--body", required=True, callback=_nonblank, help="Full content")
 @click.option("--source", default="cli", help="Source identifier (default: 'cli')")
 @click.option("--project", help="Project slug")
 @click.option("--tags", help="Comma-separated tags")
@@ -972,9 +983,9 @@ def remember(ctx, kind, title, body, source, project, tags, entity_refs, status,
 @cli.command()
 @click.argument("entry_id")
 @click.option("--status", help="New status (active, superseded, expired, deleted)")
-@click.option("--body", help="New body (does NOT regenerate embedding; use 'embed' after)")
+@click.option("--body", callback=_nonblank, help="New body (does NOT regenerate embedding; use 'embed' after)")
 @click.option("--confidence", type=float, help="New confidence 0..1")
-@click.option("--title", help="New title")
+@click.option("--title", callback=_nonblank, help="New title")
 @click.pass_context
 def update(ctx, entry_id, status, body, confidence, title):
     """Update an existing entry."""
@@ -1100,8 +1111,8 @@ def reproject(ctx, entry_ids, project):
 
 @cli.command()
 @click.argument("old_id")
-@click.option("--title", required=True, help="New entry title")
-@click.option("--body", required=True, help="New entry body")
+@click.option("--title", required=True, callback=_nonblank, help="New entry title")
+@click.option("--body", required=True, callback=_nonblank, help="New entry body")
 @click.option("--source", default="cli", help="Source identifier")
 @click.pass_context
 def supersede(ctx, old_id, title, body, source):
@@ -1200,8 +1211,8 @@ def _merge_entries_core(conn, supersede_ids, *, kind, source, title, body,
                    "at least two.")
 @click.option("--kind", required=True,
               help="Kind of the merged entry (decision, fact, todo, ...)")
-@click.option("--title", required=True, help="Merged entry title")
-@click.option("--body", required=True, help="Merged entry body")
+@click.option("--title", required=True, callback=_nonblank, help="Merged entry title")
+@click.option("--body", required=True, callback=_nonblank, help="Merged entry body")
 @click.option("--source", required=True,
               help="Source of the merged entry. If the originals agree, "
                    "use theirs; if they differ, sorted comma-join "
