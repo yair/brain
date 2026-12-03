@@ -201,12 +201,14 @@ whatever host/port is configured — local or tunneled.
 All configuration is via environment variables (loaded from `.env`
 by the wrapper scripts). Brain uses three Postgres roles:
 
-- **`brain`** (superuser) — admin + break-glass + table owner.
+- **`brain`** (superuser) — admin + break-glass + table owner. Used
+  only on the database host; no client or tool connects as it.
 - **`brain_cli`** — CLI/MCP/skill clients connect as this role.
 - **`brain_dream`** — the dreaming daemon connects as this role.
 
-Hosts that only run the CLI need `BRAIN_CLI_DB_*`. The admin host also
-needs `BRAIN_ADMIN_DB_*` (backup scripts) and `BRAIN_DREAM_DB_*` (dreamer).
+Hosts that only run the CLI need `BRAIN_CLI_DB_*`. The host that runs
+the dreamer also needs `BRAIN_DREAM_DB_*`. No host needs the superuser
+password in its `.env`: nothing in this repo reads it.
 
 | Variable | Needed on | Purpose |
 |----------|-----------|---------|
@@ -217,8 +219,6 @@ needs `BRAIN_ADMIN_DB_*` (backup scripts) and `BRAIN_DREAM_DB_*` (dreamer).
 | `BRAIN_CLI_DB_PASSWORD` | all clients | CLI role password |
 | `BRAIN_DREAM_DB_USER` | admin host | Dreamer role name |
 | `BRAIN_DREAM_DB_PASSWORD` | admin host | Dreamer role password |
-| `BRAIN_ADMIN_DB_USER` | admin host | Superuser role name (`brain`) |
-| `BRAIN_ADMIN_DB_PASSWORD` | admin host | Superuser password |
 | `GEMINI_API_KEY` | any writer | For embedding generation |
 | `BRAIN_MCP_PORT` | MCP SSE | MCP server port (default 8787) |
 

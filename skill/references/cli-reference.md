@@ -275,7 +275,8 @@ entries that were created without an API key.
 
 Brain uses role separation: the CLI connects as `brain_cli` (not the
 superuser `brain` role). Every client host needs the CLI credentials;
-only the admin host needs the admin + dream credentials.
+the host that runs the dreamer also needs the dream credentials.
+No client needs the superuser password.
 
 | Variable                  | Default   | Who needs it                | Purpose |
 |---------------------------|-----------|-----------------------------|---------|
@@ -286,8 +287,6 @@ only the admin host needs the admin + dream credentials.
 | `BRAIN_CLI_DB_PASSWORD`   | —         | all clients                 | CLI role password |
 | `BRAIN_DREAM_DB_USER`     | —         | admin/dreamer host only     | Dreamer role |
 | `BRAIN_DREAM_DB_PASSWORD` | —         | admin/dreamer host only     | Dreamer role password |
-| `BRAIN_ADMIN_DB_USER`     | —         | admin host + backup scripts | Admin role (superuser) |
-| `BRAIN_ADMIN_DB_PASSWORD` | —         | admin host + backup scripts | Admin role password |
 | `GEMINI_API_KEY`          | —         | any writer                  | For embedding generation |
 
 The CLI fails loudly if `BRAIN_CLI_DB_USER` / `BRAIN_CLI_DB_PASSWORD`
