@@ -15,7 +15,7 @@ clients. It exposes brain read/write operations as MCP tools.
 ## Database Connection
 
 Inherits from environment variables (same as brain-cli):
-- `BRAIN_DB_HOST`, `BRAIN_DB_PORT`, `BRAIN_DB_USER`, `BRAIN_DB_PASSWORD`
+- `BRAIN_DB_HOST`, `BRAIN_DB_PORT`, `BRAIN_CLI_DB_USER`, `BRAIN_CLI_DB_PASSWORD`
 
 ## Tools Exposed
 

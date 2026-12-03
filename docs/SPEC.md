@@ -10,8 +10,8 @@ brain PostgreSQL database. This is the shared memory backend for AI agents.
 Connection via environment variables (see `.env.example`):
 - `BRAIN_DB_HOST` (default: 127.0.0.1)
 - `BRAIN_DB_PORT` (default: 5432)
-- `BRAIN_DB_USER` (default: brain)
-- `BRAIN_DB_PASSWORD`
+- `BRAIN_CLI_DB_USER` (required; usually `brain_cli`, never the superuser)
+- `BRAIN_CLI_DB_PASSWORD` (required)
 - `BRAIN_DB_NAME` (default: brain)
 
 Use `psycopg2` (sync). No need for async.
