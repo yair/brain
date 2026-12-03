@@ -202,19 +202,22 @@ All configuration is via environment variables (loaded from `.env`
 by the wrapper scripts). Brain uses three Postgres roles:
 
 - **`brain`** (superuser) — admin + break-glass + table owner. Used
-  only on the database host; no client or tool connects as it.
+  only on the database host; no client or tool in this repo connects as it.
 - **`brain_cli`** — CLI/MCP/skill clients connect as this role.
 - **`brain_dream`** — the dreaming daemon connects as this role.
 
 Hosts that only run the CLI need `BRAIN_CLI_DB_*`. The host that runs
-the dreamer also needs `BRAIN_DREAM_DB_*`. No host needs the superuser
-password in its `.env`: nothing in this repo reads it.
+the dreamer also needs `BRAIN_DREAM_DB_*`. CLI and dreamer hosts never
+need the superuser password: nothing they run reads it. Only the
+database host sets it, as `BRAIN_DB_PASSWORD` for Docker Compose (see
+Quick start).
 
 | Variable | Needed on | Purpose |
 |----------|-----------|---------|
 | `BRAIN_DB_HOST` | all | Database host (default 127.0.0.1) |
 | `BRAIN_DB_PORT` | all | Database port (default 5432) |
 | `BRAIN_DB_NAME` | all | Database name |
+| `BRAIN_DB_PASSWORD` | database host only | Superuser password for Docker Compose |
 | `BRAIN_CLI_DB_USER` | all clients | CLI role name (usually `brain_cli`) |
 | `BRAIN_CLI_DB_PASSWORD` | all clients | CLI role password |
 | `BRAIN_DREAM_DB_USER` | admin host | Dreamer role name |

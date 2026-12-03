@@ -276,7 +276,8 @@ entries that were created without an API key.
 Brain uses role separation: the CLI connects as `brain_cli` (not the
 superuser `brain` role). Every client host needs the CLI credentials;
 the host that runs the dreamer also needs the dream credentials.
-No client needs the superuser password.
+CLI and dreamer hosts never need the superuser password; only the
+database host's Docker Compose setup uses it (`BRAIN_DB_PASSWORD`).
 
 | Variable                  | Default   | Who needs it                | Purpose |
 |---------------------------|-----------|-----------------------------|---------|
